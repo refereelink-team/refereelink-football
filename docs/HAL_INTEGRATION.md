@@ -6,7 +6,7 @@ The adapter uses APIs confirmed in [ST's STM32F1 UART HAL driver](https://github
 
 Select the MCU and pins from the received board's schematic. Configure **two different receive UART handles**, with 115200 baud, 8 data bits, no parity, one stop bit. Enable their interrupts in the actual project and retain its existing IRQ handlers. Connect each sensor TX to the selected MCU RX with common ground after confirming UART logic-level compatibility. Do not infer power wiring from UART labels or apply a voltage based on this generic example.
 
-UWB data comes from anchor address `0x0001`, not the tag UART. Manufacturer tag default is `0x0005`; `rf_default_config()` selects ID 5. Three anchor distances correspond in order to `0x0001/0x0002/0x0003`. Anchor positions, common plane height and 2D solution stay in the showcase backend. There is no UWB hardware/radio setup code in this repository.
+UWB data comes from anchor address `0x0001`, not the tag UART. Manufacturer tag default is `0x0005`; `rf_default_config()` selects ID 5. Three anchor distances correspond in order to `0x0001/0x0002/0x0003`. Anchor positions, common plane height and any 2D solution belong to the host program that reads the preserved UART frames. There is no UWB hardware/radio setup code in this repository.
 
 ## 2. Add original source files
 
@@ -45,7 +45,7 @@ Call `Application_TelemetryPoll()` regularly from the main loop or one dedicated
 
 The output callback receives `(context, channel, frame, length, parsed_sample)`. `frame` and `parsed_sample` are borrowed for **the duration of the callback only**. Copy the bytes into your own bounded transmit queue before returning if using DMA, USB or asynchronous network output. Never save these pointers for later transmission. On queue-full, drop explicitly and expose your output-drop counter; do not block indefinitely in the processing loop.
 
-Use a separate host stream/device for each channel and configure those actual host ports in the showcase's `serial.uwb` and `serial.imu` settings. Output bytes must remain the original 16-byte UWB packets or supported IMU packets: 23-byte raw, 21-byte quaternion, 17-byte Euler and 21-byte barometer. An IMU stream may interleave these profiles. Do not append debug strings to the same binary stream. A board with insufficient UARTs may provide an independently designed USB transport; this code does not configure USB descriptors or promise two CDC devices.
+Use a separate host stream or device for each channel and point the host program at those ports. Output bytes must remain the original 16-byte UWB packets or supported IMU packets: 23-byte raw, 21-byte quaternion, 17-byte Euler and 21-byte barometer. An IMU stream may interleave these profiles. Do not append debug strings to the same binary stream. A board with insufficient UARTs may provide an independently designed USB transport; this code does not configure USB descriptors or promise two CDC devices.
 
 The IMU sample structure grew in the 2026-10-03 protocol update. Rebuild every consumer and inspect its sample kind before reading raw acceleration or any attitude/barometer payload; inactive fields contain zero and are not measurements. Callbacks that only forward the borrowed frame bytes need no profile-specific conversion. The adapter remains receive-only and performs no calibration, algorithm changes or sensor resets.
 
@@ -64,6 +64,6 @@ The working host `serial_bridge` example demonstrates the same callback contract
 
 ## 5. Diagnostics and acceptance after arrival
 
-Read `gateway.parser[channel].accepted_frames`, `rejected_frames`, `last_rejection`, `rf_gateway_overruns()`, `discarded_overflow_bytes[]`, `rf_hal_adapter_uart_errors()`, `receive_start_errors[]` and `restart_pending[]`. The board application should display/export these counters through its own diagnostics transport. UWB has no checksum; meaningful acceptance additionally requires known tag ID, stable sequence, valid range geometry and measured reference positions in the backend.
+Read `gateway.parser[channel].accepted_frames`, `rejected_frames`, `last_rejection`, `rf_gateway_overruns()`, `discarded_overflow_bytes[]`, `rf_hal_adapter_uart_errors()`, `receive_start_errors[]` and `restart_pending[]`. The board application should display/export these counters through its own diagnostics transport. UWB has no checksum. This gateway checks the configured tag ID and the configured range bounds. Meaningful acceptance of a position additionally requires a stable sequence, valid range geometry and measured reference positions supplied by the host.
 
 Host compilation and HAL stub checks prove logic and bounds only. Remaining board checks are: actual clock and baud accuracy, voltage compatibility, UART IRQ/DMA timing, buffer pressure at the device output rate, cable unplug/reconnect, tag/anchor firmware roles, RF loss/multipath, antenna calibration, physical same-plane layout, sensor axes and static gravity. None has been claimed as passed in this task.

@@ -2,9 +2,9 @@
 
 Original C11 software for the **BP-TWR-30 three-anchor/one-tag** UART output and the current **Yahboom IMU-Sensor 6/9/10-axis** UART output. It decodes distances, sensor acceleration/angular velocity, magnetic counts, quaternion/Euler attitude and ten-axis barometer data, rejects malformed frames and passes complete accepted manufacturer frames to a board-selected transport callback. No vendor firmware or SDK is bundled.
 
-**Hardware has not arrived and has not been tested.** This repository is a portable integration layer, not a ready-to-flash project for an unidentified board. MCU model, physical pins, voltage levels, UART instances, clocks, interrupt priorities and host transport are supplied by the actual Cube/HAL project. The matching showcase backend computes same-plane 2D tag position and shows acceleration/history; it never claims full-pitch football ground-truth accuracy or measured altitude.
+**Hardware has not arrived and has not been tested.** This repository is a portable integration layer, not a ready-to-flash project for an unidentified board. MCU model, physical pins, voltage levels, UART instances, clocks, interrupt priorities and host transport are supplied by the actual Cube/HAL project. Any host program that reads the preserved UART frames may compute same-plane 2D tag position and show acceleration or history. That computation does not claim full-pitch football ground-truth accuracy or measured altitude.
 
-The current supported backend integration uses **two distinct host UART devices**, one per stream. Direct USB/CH340 adapters are supported by the showcase. The MCU bridge's output callback preserves each channel's frames separately; routing two channels over one multiplexed USB interface is outside this implementation.
+The supported integration uses **two distinct host UART devices**, one per stream. The host opens those devices itself; a direct USB/CH340 adapter is one way to do that. The MCU bridge's output callback preserves each channel's frames separately; routing two channels over one multiplexed USB interface is outside this implementation.
 
 Files:
 
@@ -15,7 +15,7 @@ Files:
 - `tests/`: portable parser/overflow tests, a clearly identified HAL stub and black-box bridge tests.
 - [HAL integration](docs/HAL_INTEGRATION.md), [protocol evidence](docs/PROTOCOLS.md), [software validation](docs/VALIDATION.md).
 
-The IMU protocol review of 2026-10-03 adds distinct sample kinds for raw (`04`), quaternion (`16`), Euler (`26`) and barometer (`32`) telemetry. Consumers must rebuild against the updated header and inspect the kind before reading sample fields. The showcase UI currently displays acceleration only; the additional profiles are preserved by this gateway for consumers that support them. Sensor variants and installation orientation still need hardware confirmation.
+The IMU protocol review of 2026-10-03 adds distinct sample kinds for raw (`04`), quaternion (`16`), Euler (`26`) and barometer (`32`) telemetry. Consumers must rebuild against the updated header and inspect the kind before reading sample fields. This gateway preserves the additional profiles for any host that reads the frames. Which profiles a host displays is that host's choice. Sensor variants and installation orientation still need hardware confirmation.
 
 Software checks require a C11 compiler, make and Python 3.12+:
 
